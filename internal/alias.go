@@ -80,7 +80,7 @@ func (a *Aliases) Inject(ss ShortNames) {
 }
 
 func (a *Aliases) IsNamespaced(gvr types.GVR) bool {
-	if r, ok := a.metas[gvr]; ok {
+	if r, ok := a.metas[normalizeGVR(gvr)]; ok {
 		return r.Namespaced
 	}
 
@@ -138,7 +138,7 @@ func (a *Aliases) TitleFor(s string, plural bool) string {
 	if !ok {
 		panic(fmt.Sprintf("No alias for %q", s))
 	}
-	m, ok := a.metas[gvr]
+	m, ok := a.metas[normalizeGVR(gvr)]
 	if !ok {
 		panic(fmt.Sprintf("No meta for %q", gvr))
 	}
@@ -180,7 +180,7 @@ func (a *Aliases) loadPreferred(c types.Connection) error {
 			if r.SingularName == "" {
 				r.SingularName = strings.ToLower(r.Kind)
 			}
-			a.metas[gvr] = r
+			a.addMeta(gvr, r)
 		}
 	}
 	a.metas[ClusterGVR] = metav1.APIResource{
@@ -188,6 +188,14 @@ func (a *Aliases) loadPreferred(c types.Connection) error {
 	}
 
 	return nil
+}
+
+func (a *Aliases) addMeta(gvr types.GVR, r metav1.APIResource) {
+	a.metas[normalizeGVR(gvr)] = r
+}
+
+func normalizeGVR(gvr types.GVR) types.GVR {
+	return types.NewGVR(gvr.String())
 }
 
 // ToResources converts aliases to resource names.
@@ -205,7 +213,7 @@ func (a *Aliases) ToResources(nn []string) []string {
 
 // Singular returns a singular resource name.
 func (a *Aliases) Singular(gvr types.GVR) string {
-	m, ok := a.metas[gvr]
+	m, ok := a.metas[normalizeGVR(gvr)]
 	if !ok {
 		log.Error().Msgf("Missing meta for gvr %q", gvr)
 		return gvr.R()
