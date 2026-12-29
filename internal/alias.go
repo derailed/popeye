@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/version"
 )
 
 var (
@@ -119,17 +120,11 @@ func (a *Aliases) Realize() {
 }
 
 func greaterV(v1, v2 string) bool {
-	if v1 == "" && v2 == "" {
-		return true
-	}
 	if v2 == "" {
 		return true
 	}
-	if v1 == "v1" || v1 == "v2" {
-		return true
-	}
 
-	return false
+	return version.CompareKubeAwareVersionStrings(v1, v2) > 0
 }
 
 // TitleFor produces a section title from an alias.
