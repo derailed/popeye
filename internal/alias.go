@@ -106,16 +106,27 @@ func (a *Aliases) Realize() {
 				a.aliases[k] = gvr
 			}
 		}
-		if lgvr, ok := Glossary[R(res.SingularName)]; ok {
-			if greaterV(gvr.V(), lgvr.V()) {
-				Glossary[R(res.SingularName)] = gvr
-			}
-		} else if lgvr, ok := Glossary[R(res.Name)]; ok {
-			if greaterV(gvr.V(), lgvr.V()) {
-				Glossary[R(res.Name)] = gvr
-			}
+		if !updateGlossary(R(res.SingularName), gvr) {
+			updateGlossary(R(res.Name), gvr)
 		}
 	}
+}
+
+// updateGlossary updates the glossary entry for key when gvr has a newer
+// version. It reports whether key exists in the glossary.
+func updateGlossary(key R, gvr types.GVR) bool {
+	glossaryMu.Lock()
+	defer glossaryMu.Unlock()
+
+	lgvr, ok := Glossary[key]
+	if !ok {
+		return false
+	}
+	if greaterV(gvr.V(), lgvr.V()) {
+		Glossary[key] = gvr
+	}
+
+	return true
 }
 
 func greaterV(v1, v2 string) bool {

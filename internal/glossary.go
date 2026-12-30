@@ -5,6 +5,7 @@ package internal
 
 import (
 	"slices"
+	"sync"
 
 	"github.com/derailed/popeye/types"
 	"github.com/rs/zerolog/log"
@@ -12,7 +13,11 @@ import (
 
 type R string
 
-var Glossary = make(Linters)
+var (
+	// glossaryMu serializes concurrent updates to Glossary.
+	glossaryMu sync.RWMutex
+	Glossary   = make(Linters)
+)
 
 func init() {
 	for _, r := range Rs {
